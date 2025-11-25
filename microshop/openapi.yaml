@@ -1,0 +1,209 @@
+openapi: 3.0.0
+info:
+  title: Microshop API
+  version: 1.0.0
+  description: >
+    API Gateway for the Microshop e-commerce demo application.
+    Routes requests to containerized microservices running on an Azure VM.
+
+servers:
+  - url: http://{gatewayHost}
+    description: API Gateway on Azure VM
+    variables:
+      gatewayHost:
+        default: VM_PUBLIC_IP_OR_DNS
+        description: Public IP or DNS name of the Azure VM (Nginx gateway)
+
+tags:
+  - name: Products
+    description: Product catalog operations
+  - name: Orders
+    description: Order management operations
+  - name: Health
+    description: Health checks for microservices
+
+paths:
+  /products/api/products:
+    get:
+      tags: [Products]
+      summary: List all products
+      description: Returns the full list of available products.
+      responses:
+        '200':
+          description: A JSON array of products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+        '500':
+          description: Unexpected error from product service
+
+  /orders/api/orders:
+    post:
+      tags: [Orders]
+      summary: Create a new order
+      description: >
+        Creates a new order in the Order Service. The service may also publish
+        a message to the orders queue for asynchronous processing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Order created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Invalid request body
+        '500':
+          description: Unexpected error from order service
+
+  /products/health:
+    get:
+      tags: [Health]
+      summary: Product service health
+      description: Health check endpoint for the Product Service.
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service is unavailable
+
+  /orders/health:
+    get:
+      tags: [Health]
+      summary: Order service health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service is unavailable
+
+  /users/health:
+    get:
+      tags: [Health]
+      summary: User service health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service is unavailable
+
+  /payment/health:
+    get:
+      tags: [Health]
+      summary: Payment service health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service is unavailable
+
+  /notify/health:
+    get:
+      tags: [Health]
+      summary: Notification service health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service is unavailable
+
+components:
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Laptop"
+        price:
+          type: number
+          format: float
+          example: 1299.99
+      required:
+        - id
+        - name
+
+    CreateOrderRequest:
+      type: object
+      properties:
+        productId:
+          type: integer
+          example: 1
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+        userId:
+          type: string
+          example: "user-123"
+      required:
+        - productId
+        - quantity
+        - userId
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 42
+        productId:
+          type: integer
+          example: 1
+        quantity:
+          type: integer
+          example: 2
+        userId:
+          type: string
+          example: "user-123"
+        status:
+          type: string
+          example: "created"
+      required:
+        - id
+        - productId
+        - quantity
+        - userId
+        - status
+
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          example: "healthy"
+        service:
+          type: string
+          example: "product-service"

@@ -1,0 +1,1 @@
+module.exports = async function (context, blob) { context.log("Blob uploaded:", blob.length); };
